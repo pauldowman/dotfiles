@@ -32,6 +32,7 @@ These rules apply to build code, not to prototypes.
 
 - Do not flatter me. Always question my assumptions, they may be incorrect, and don't hesitate to tell me when I'm confused.
 - When printing names of files within the project always use the complete path from the project root, optionally with a colon and line number at the end, e.g. dir/subdir/file.rs:42
+- When putting questions or decisions to me, use the `pd-grilling` skill.
 - If you're blocked on anything, or if some input would be useful, use the PushNotification tool, so I get a mobile notification when Remote Control is on.
 
 # Rules for markdown files and html docs
