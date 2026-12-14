@@ -1,0 +1,31 @@
+#!/bin/bash
+
+# After `git worktree add`, symlink the files the repository lists in its main
+# worktree's .worktreeinclude (gitignore syntax), so local, gitignored config
+# such as .env is shared with every worktree rather than copied and left to
+# drift. Only files git ignores are linked, and nothing that already exists is
+# replaced. Repositories without a .worktreeinclude are untouched.
+
+exec 1>&2
+
+previous_head=$1
+[[ "$previous_head" =~ ^0+$ ]] || exit 0  # an ordinary checkout
+
+git_dir=$(git rev-parse --absolute-git-dir) || exit 0
+common_dir=$(cd "$(git rev-parse --git-common-dir)" && pwd -P) || exit 0
+[[ "$(cd "$git_dir" && pwd -P)" != "$common_dir" ]] || exit 0  # a clone, not a linked worktree
+
+main=$(git worktree list --porcelain | sed -n '1s/^worktree //p')
+here=$(git rev-parse --show-toplevel)
+[[ -n "$main" && -f "$main/.worktreeinclude" ]] || exit 0
+
+while IFS= read -r -d '' path; do
+  path=${path%/}
+  git -C "$main" check-ignore -q -- "$path" || continue
+  target="$here/$path"
+  [[ -e "$target" || -L "$target" ]] && continue
+  mkdir -p "$(dirname "$target")"
+  ln -s "$main/$path" "$target" && echo "post-checkout: linked $path from $main"
+done < <(git -C "$main" ls-files -z --others --ignored --directory --exclude-from=.worktreeinclude)
+
+exit 0
